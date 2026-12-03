@@ -1,0 +1,855 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CAP EPC – Co-intervention maths – Total, arrondis et rendu de monnaie – LP Marie Marvingt, Tomblaine</title>
+<style>
+  :root{
+    --bg:#fbf8f2; --ink:#14213d; --muted:#5b6275; --accent:#e85d04; --accent2:#0a7d6f;
+    --soft:#fff1e6; --soft2:#e3f4f1; --line:#e4ddd0; --ok:#1b8a3a; --ko:#c0262d;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);
+    font-family:"Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;
+    font-size:min(2.35vw,4.1vh);overflow:hidden}
+  .slide{position:absolute;inset:0;display:none;flex-direction:column;padding:4.5vh 6vw 11vh}
+  .slide.active{display:flex;animation:inR .5s cubic-bezier(.2,.8,.2,1)}
+  body.back .slide.active{animation:inL .5s cubic-bezier(.2,.8,.2,1)}
+  @keyframes inR{from{opacity:0;transform:translateX(60px)}to{opacity:1;transform:none}}
+  @keyframes inL{from{opacity:0;transform:translateX(-60px)}to{opacity:1;transform:none}}
+  /* apparitions en cascade */
+  .slide.active > *{animation:rise .55s cubic-bezier(.2,.8,.2,1) both}
+  .slide.active > *:nth-child(2){animation-delay:.08s}
+  .slide.active > *:nth-child(3){animation-delay:.16s}
+  .slide.active > *:nth-child(4){animation-delay:.24s}
+  .slide.active > *:nth-child(5){animation-delay:.32s}
+  .slide.active > *:nth-child(6){animation-delay:.4s}
+  .slide.active .grid > *{animation:pop .55s cubic-bezier(.2,.9,.3,1.3) both}
+  .slide.active .grid > *:nth-child(1){animation-delay:.2s}
+  .slide.active .grid > *:nth-child(2){animation-delay:.32s}
+  .slide.active .grid > *:nth-child(3){animation-delay:.44s}
+  .slide.active .grid > *:nth-child(4){animation-delay:.56s}
+  .slide.active .grid > *:nth-child(5){animation-delay:.68s}
+  .slide.active .grid > *:nth-child(6){animation-delay:.8s}
+  @keyframes rise{from{opacity:0;transform:translateY(18px)}to{opacity:1;transform:none}}
+  @keyframes pop{0%{opacity:0;transform:scale(.85)}100%{opacity:1;transform:none}}
+  @keyframes shake{0%,100%{transform:none}20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+  @keyframes tada{0%{transform:scale(1)}30%{transform:scale(1.12) rotate(-3deg)}50%{transform:scale(1.12) rotate(3deg)}70%{transform:scale(1.08) rotate(-2deg)}100%{transform:scale(1)}}
+  @keyframes drop{from{opacity:0;transform:translateY(-50px) scale(.4) rotate(-90deg)}to{opacity:1;transform:none}}
+  @keyframes float{0%,100%{transform:translateY(0) rotate(-6deg)}50%{transform:translateY(-22px) rotate(6deg)}}
+  @keyframes shine{to{background-position:200% center}}
+
+  .tag{display:inline-block;align-self:flex-start;background:var(--ink);color:#fff;
+    padding:.25em .8em;border-radius:99px;font-size:.7em;letter-spacing:.04em;text-transform:uppercase;margin-bottom:.6em}
+  h1{font-size:2.6em;line-height:1.05;margin:.1em 0 .3em}
+  h1 .shine{background:linear-gradient(90deg,var(--accent),#f4a300,var(--accent2),var(--accent));background-size:200% auto;
+    -webkit-background-clip:text;background-clip:text;color:transparent;animation:shine 4s linear infinite}
+  h2{font-size:1.7em;margin:0 0 .5em;line-height:1.1}
+  h2 small{display:block;font-size:.5em;color:var(--muted);font-weight:500;margin-top:.3em}
+  p{margin:.3em 0;line-height:1.35}
+  .muted{color:var(--muted)}
+  .acc{color:var(--accent);font-weight:700}
+  .acc2{color:var(--accent2);font-weight:700}
+  .grid{display:grid;gap:1.2vw}
+  .g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}.g4{grid-template-columns:repeat(4,1fr)}
+  .card{background:#fff;border:2px solid var(--line);border-radius:18px;padding:.8em 1em}
+  .card h3{margin:0 0 .3em;font-size:1.1em}
+  .big{font-size:1.35em}
+  .calc{font-family:"Cascadia Mono",Consolas,monospace;background:var(--soft2);padding:.1em .4em;border-radius:8px;white-space:nowrap}
+  .box{border-left:6px solid var(--accent);background:var(--soft);padding:.6em 1em;border-radius:0 14px 14px 0;margin:.5em 0}
+  .box.green{border-color:var(--accent2);background:var(--soft2)}
+  button{font:inherit;cursor:pointer}
+  .btn{background:var(--ink);color:#fff;border:0;border-radius:12px;padding:.35em .9em;font-size:.8em;font-weight:600;transition:transform .15s}
+  .btn:hover{transform:translateY(-2px)}
+  .btn:active{transform:scale(.95)}
+  .btn.alt{background:var(--accent)}
+  .btn.grey{background:#888}
+  .answer{margin-top:.5em}
+  .hidden{visibility:hidden}
+  .reveal{animation:pop .45s cubic-bezier(.2,.9,.3,1.3) both}
+  .teacher{font-size:1.05em;margin-top:.2em}
+  .teacher b{color:var(--accent2)}
+  .floaters{position:absolute;inset:0;pointer-events:none}
+  .floaters span{position:absolute;font-size:2.6em;animation:float 4s ease-in-out infinite;opacity:.3;pointer-events:none}
+
+  .bubble{position:relative;background:#fff;border:3px solid var(--ink);border-radius:24px;padding:.7em 1.1em;font-size:1.15em;max-width:90%}
+  .bubble:after{content:"";position:absolute;left:2em;bottom:-22px;border:11px solid transparent;border-top-color:var(--ink)}
+  .opt{background:#fff;border:3px solid var(--line);border-radius:18px;padding:.5em;font-size:1.6em;font-weight:800;text-align:center;transition:.2s;color:var(--ink)}
+  .opt:hover{border-color:var(--ink);transform:translateY(-4px)}
+  .opt.good{background:#dff3e4;border-color:var(--ok);color:var(--ok);animation:tada .8s both !important}
+  .opt.bad{background:#fbe3e3;border-color:var(--ko);color:var(--ko);opacity:.7;animation:shake .45s both !important}
+  .opt span{display:block;font-size:.55em;font-weight:700}
+  table{border-collapse:collapse;width:100%}
+  td.r{text-align:right}
+  .ticket{background:#fff;border:2px dashed #b9ad97;border-radius:6px;padding:.8em 1.2em;font-family:"Cascadia Mono",Consolas,monospace;font-size:.85em}
+  .ticket td{border-bottom:1px dotted #cfc6b5;padding:.25em .3em}
+  .ticket input{width:5.5em;font:inherit;text-align:right;border:2px solid var(--line);border-radius:8px;padding:.1em .3em}
+  .ticket input.ok{border-color:var(--ok);background:#e6f6ea;animation:tada .6s}
+  .ticket input.ko{border-color:var(--ko);background:#fdeaea;animation:shake .45s}
+  .price{font-size:2.4em;font-weight:800;color:var(--accent);line-height:1;font-family:"Cascadia Mono",Consolas,monospace}
+  .col{font-family:"Cascadia Mono",Consolas,monospace;font-size:1.25em;line-height:1.35;text-align:right;display:inline-block;padding:.3em .8em;background:var(--soft2);border-radius:12px}
+  .col .sum{border-top:3px solid var(--ink);font-weight:800}
+  .col .v{color:var(--accent);font-weight:800}
+  .ladder{display:flex;align-items:center;gap:.3em;flex-wrap:nowrap;font-size:.9em;margin:.4em 0}
+  .ladder .pt{background:#fff;border:3px solid var(--ink);border-radius:12px;padding:.2em .5em;font-weight:800;font-family:"Cascadia Mono",Consolas,monospace}
+  .ladder .jump{color:var(--accent);font-weight:800;font-size:.85em;text-align:center}
+
+  /* droite graduée (arrondis) */
+  .nl{position:relative;height:5.6em;margin:.4em 2.2em .2em}
+  .nl-line{position:absolute;left:0;right:0;top:3em;height:6px;background:var(--ink);border-radius:3px}
+  .nl-tick{position:absolute;top:2.65em;width:3px;height:.8em;background:var(--ink);transform:translateX(-50%)}
+  .nl-tick.mid{height:1.4em;top:2.35em;background:var(--accent);width:4px}
+  .nl-lab{position:absolute;top:4.1em;transform:translateX(-50%);font-weight:800;font-family:"Cascadia Mono",Consolas,monospace;white-space:nowrap;transition:.3s}
+  .nl-lab.end{font-size:1.3em;top:3.7em;padding:.05em .4em;border-radius:10px}
+  .nl-lab.mid{color:var(--accent);font-size:.8em}
+  .nl-lab.win{background:var(--accent2);color:#fff;animation:tada .8s}
+  .nl-mark{position:absolute;top:0;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;left:50%}
+  .nl-mark .val{background:var(--accent);color:#fff;font-weight:800;border-radius:10px;padding:.1em .5em;font-family:"Cascadia Mono",Consolas,monospace;white-space:nowrap}
+  .nl-mark .pin{width:0;height:0;border:10px solid transparent;border-top:14px solid var(--accent)}
+  #nlRes{font-size:1em;font-weight:800;color:var(--accent2);min-height:1.4em;text-align:center;margin-top:.3em}
+  /* cartes à retourner */
+  .flip{perspective:900px;cursor:pointer;height:4.4em}
+  .flip .in{position:relative;width:100%;height:100%;transition:transform .7s cubic-bezier(.3,1.4,.5,1);transform-style:preserve-3d}
+  .flip.on .in{transform:rotateY(180deg)}
+  .flip .f,.flip .b{position:absolute;inset:0;-webkit-backface-visibility:hidden;backface-visibility:hidden;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;font-weight:800}
+  .flip .f{background:#fff;border:3px solid var(--ink);font-size:1.5em;font-family:"Cascadia Mono",Consolas,monospace}
+  .flip .b{background:var(--accent2);color:#fff;transform:rotateY(180deg);font-size:1.5em}
+  .flip .b small{font-size:.45em;font-weight:600;opacity:.9}
+
+  /* monnaie */
+  .money{display:flex;flex-wrap:wrap;gap:.5em;align-items:center}
+  .bill{border:0;border-radius:8px;width:4.6em;height:2.5em;font-weight:800;color:#fff;font-size:.85em;box-shadow:0 3px 0 rgba(0,0,0,.25);transition:transform .15s}
+  .bill:hover,.coin:hover{transform:translateY(-4px) rotate(-3deg)}
+  .b5{background:#7d8590}.b10{background:#c0504d}.b20{background:#3b6ec2}.b50{background:#e08a1e}
+  .coin{border:0;border-radius:50%;font-weight:800;font-size:.62em;white-space:nowrap;padding:0;box-shadow:0 3px 0 rgba(0,0,0,.25);color:#3a2a00;display:inline-grid;place-items:center;transition:transform .15s}
+  .c-cu{background:radial-gradient(circle at 35% 35%,#f0a77b,#b3592a);color:#fff;width:2.3em;height:2.3em}
+  .c-au{background:radial-gradient(circle at 35% 35%,#ffe58a,#d1a21b);width:2.7em;height:2.7em}
+  .c-bi{background:radial-gradient(circle at 50% 50%,#ffe58a 0 45%,#c9ccd1 46%);width:3.1em;height:3.1em}
+  .tray{min-height:3.2em;background:#fff;border:2px dashed var(--line);border-radius:14px;padding:.5em;display:flex;flex-wrap:wrap;gap:.4em;align-items:center}
+  .tray .new{animation:drop .45s cubic-bezier(.2,.9,.3,1.3) both}
+  .stat{font-size:.95em}.stat .card{padding:.5em .8em;white-space:nowrap}
+  .stat b{font-family:"Cascadia Mono",Consolas,monospace}
+  #moneyMsg{font-weight:700;font-size:1.1em;min-height:1.5em}
+  #moneyMsg.ok{color:var(--ok);animation:tada .7s}#moneyMsg.ko{color:var(--ko);animation:shake .45s}
+  .small{font-size:.7em}
+
+  /* barre du bas */
+  #hud{position:fixed;left:0;right:0;bottom:0;height:8vh;display:flex;align-items:center;justify-content:space-between;
+    padding:0 2vw;background:rgba(251,248,242,.95);border-top:2px solid var(--line);font-size:.65em;z-index:5}
+  #hud .grp{display:flex;gap:.5em;align-items:center}
+  #hud button{background:#fff;border:2px solid var(--line);border-radius:10px;padding:.3em .7em;font-weight:600;color:var(--ink)}
+  #hud button:hover{border-color:var(--ink)}
+  #hud #pickBtn{background:var(--accent);border-color:var(--accent);color:#fff;font-size:1.1em}
+  #hud .who{color:var(--muted);font-weight:600;font-size:.9em}
+  #hud button,#hud span{white-space:nowrap}
+  #timer{font-family:Consolas,monospace;font-weight:800;font-size:1.4em;min-width:3.6em;text-align:center}
+  #timer.done{color:#fff;background:var(--ko);border-radius:8px;animation:blink 1s infinite}
+  @keyframes blink{50%{opacity:.4}}
+  #progress{position:fixed;left:0;top:0;height:6px;background:linear-gradient(90deg,var(--accent),#f4a300);transition:width .4s;z-index:6}
+
+  /* tirage au sort + questions + points */
+  #picker{position:fixed;inset:0;background:rgba(20,33,61,.6);backdrop-filter:blur(4px);display:none;z-index:20;font-size:min(2.6vh,1.7vw)}
+  #picker.open{display:block;animation:fadeIn .25s}
+  @keyframes fadeIn{from{opacity:0}to{opacity:1}}
+  .pk-wrap{position:absolute;inset:3vh 2.5vw;display:grid;grid-template-columns:1fr 24vw;gap:1.6vw;animation:pop .4s cubic-bezier(.2,.9,.3,1.3)}
+  .pk-main,.pk-side{background:var(--bg);border-radius:24px;padding:2.2vh 2vw;display:flex;flex-direction:column;min-height:0;min-width:0;overflow:hidden}
+  .pk-head{display:flex;justify-content:space-between;align-items:center;gap:1em}
+  .pk-head .tag{margin:0}
+  .pk-icon{background:#fff;border:2px solid var(--line);border-radius:12px;font-size:1em;padding:.25em .7em;color:var(--ink);font-weight:700}
+  #pkName{font-size:9vh;font-weight:800;text-align:center;white-space:nowrap;line-height:1.2;margin:1.5vh 0 1.2vh;color:var(--ink);position:relative;flex:none}
+  #pkName.spin{color:var(--muted)}
+  #pkName.win{color:var(--accent);animation:tada .9s}
+  .pk-q{background:#fff;border:3px solid var(--ink);border-radius:20px;padding:2vh 2vw;flex:1;min-height:0;display:flex;flex-direction:column;justify-content:center;gap:1.6vh;overflow:auto}
+  .pk-q.in{animation:pop .5s cubic-bezier(.2,.9,.3,1.3) both}
+  .pk-theme{align-self:flex-start;background:var(--soft2);color:var(--accent2);font-weight:800;border-radius:99px;padding:.15em .8em;font-size:.9em}
+  #pkQtext{font-size:2em;font-weight:700;line-height:1.25}
+  #pkQtext.placeholder{font-size:1.3em;color:var(--muted);font-weight:500;text-align:center}
+  #pkA{font-size:1.5em;color:var(--accent2);font-weight:800}
+  #pkA.reveal{animation:pop .45s both}
+  .pk-row{display:flex;gap:.8vw;justify-content:center;align-items:center;flex-wrap:wrap}
+  .pk-row .btn{font-size:1.05em;padding:.45em 1em}
+  .btn.yes{background:var(--ok)} .btn.no{background:var(--ko)}
+  .btn:disabled{opacity:.35;cursor:default;transform:none}
+  .pk-ctrl{margin-top:1.6vh}
+  #pkGo{font-size:1.35em;padding:.4em 1.3em}
+  #pkMsg{text-align:center;font-weight:800;min-height:1.4em;font-size:1.25em;margin-top:1vh}
+  #pkMsg.ok{color:var(--ok);animation:tada .7s}
+  #pkMsg.ko{color:var(--muted)}
+  .pk-side h3{margin:0 0 1vh;font-size:1.4em}
+  #pkBoard{list-style:none;margin:0;padding:0;overflow:auto;flex:1;min-height:0}
+  #pkBoard li{display:flex;justify-content:space-between;gap:.5em;padding:.35em .6em;border-radius:10px;font-size:1.05em}
+  #pkBoard li:nth-child(odd){background:#fff}
+  #pkBoard li.me{background:var(--soft);outline:3px solid var(--accent);outline-offset:-3px;font-weight:800}
+  #pkBoard li .nm{overflow-wrap:anywhere}
+  #pkBoard .pts{font-weight:800;font-family:Consolas,monospace;flex:none}
+  #pkBoard li.bump{animation:tada .8s}
+  .pk-side .small{margin-top:1vh}
+  .fly{position:absolute;left:50%;top:0;color:var(--ok);font-size:.7em;font-weight:800;animation:fly 1.3s ease-out forwards;pointer-events:none}
+  @keyframes fly{from{opacity:1;transform:translate(-50%,0) scale(.6)}30%{transform:translate(-50%,-30%) scale(1.2)}to{opacity:0;transform:translate(-50%,-90%) scale(1)}}
+  #pkSettings{position:absolute;inset:7vh 16vw;background:var(--bg);border-radius:24px;padding:3vh 2.5vw;box-shadow:0 20px 60px rgba(0,0,0,.4);display:flex;flex-direction:column;gap:1.3vh;z-index:3;overflow:auto;animation:pop .35s both}
+  #pkSettings[hidden]{display:none}
+  #pkSettings h3{margin:0;font-size:1.4em}
+  #pkSettings textarea{flex:1;min-height:14vh;width:100%;font:inherit;border:2px solid var(--line);border-radius:12px;padding:.5em}
+  #pkSettings label input{transform:scale(1.4);margin-right:.6em}
+  .confetti{position:fixed;inset:0;pointer-events:none;z-index:50}
+  @media (prefers-reduced-motion: reduce){*{animation:none !important;transition:none !important}}
+</style>
+</head>
+<body>
+<div id="progress"></div>
+
+<!-- 1. TITRE -->
+<section class="slide" style="justify-content:center">
+  <span class="tag">CAP EPC · Co-intervention Maths × Enseignement professionnel</span>
+  <h1 style="font-size:2.2em">À la caisse : <span class="shine">calculer, arrondir</span><br>et rendre la monnaie</h1>
+  <p class="muted">Situation : vous êtes équipier·ère de caisse à <b>L'Épicerie du Coin</b> (magasin fictif).</p>
+  <p class="teacher">👩‍🏫 Enseignante : <b>Isabelle LEGER</b> · 🏫 <b>LP Marie Marvingt, Tomblaine</b></p>
+  <div class="grid g4" style="margin-top:1em;font-size:.85em">
+    <div class="card"><h3>🎯 1</h3>Lire un prix et calculer prix × quantité</div>
+    <div class="card"><h3>🎯 2</h3>Calculer le total d'un panier</div>
+    <div class="card"><h3>🎯 3</h3>Arrondir un prix à l'euro</div>
+    <div class="card"><h3>🎯 4</h3>Rendre la monnaie</div>
+  </div>
+  <div class="floaters">
+    <span style="right:7%;top:9%">🛒</span>
+    <span style="right:18%;top:26%;animation-delay:-1s;font-size:2em">🪙</span>
+    <span style="right:5%;top:40%;animation-delay:-2s">💶</span>
+    <span style="right:24%;top:6%;animation-delay:-3s;font-size:1.8em">🧾</span>
+  </div>
+</section>
+
+<!-- 2. SITUATION -->
+<section class="slide">
+  <span class="tag">Situation de départ</span>
+  <div class="bubble">« Bonjour ! Je prends <b>2 bouteilles d'eau à 1,50 €</b> et <b>un paquet de biscuits à 2,50 €</b>. Voilà un <b>billet de 10 €</b>. »</div>
+  <p class="big" style="margin-top:1.4em"><b>Combien d'argent devez-vous rendre ?</b> <span class="muted small">(cliquez sur une réponse)</span></p>
+  <div class="grid g4" id="vote" style="margin-top:.4em">
+    <button class="opt" data-ok="1">A<span>4,50 €</span></button>
+    <button class="opt" data-ok="0">B<span>5,50 €</span></button>
+    <button class="opt" data-ok="0">C<span>6,00 €</span></button>
+    <button class="opt" data-ok="0">D<span>3,50 €</span></button>
+  </div>
+  <div class="box green answer hidden" id="voteExp">
+    Eau : <span class="calc">2 × 1,50 = 3,00 €</span> · Total : <span class="calc">3,00 + 2,50 = 5,50 €</span><br>
+    À rendre : <span class="calc">10,00 − 5,50 = 4,50 €</span><br>
+    <span class="small muted">⚠ 5,50 € c'est le total à payer · 6,00 € : on a oublié la 2ᵉ bouteille</span>
+  </div>
+</section>
+
+<!-- 3. LIRE UN PRIX -->
+<section class="slide">
+  <span class="tag">Rappel · Lire un prix</span>
+  <h2>Euros et centimes</h2>
+  <div class="grid g2">
+    <div class="card" style="text-align:center">
+      <div class="price">3,45 €</div>
+      <p class="big" style="margin-top:.4em"><b class="acc2">3</b> euros et <b class="acc">45</b> centimes</p>
+      <div class="box green" style="text-align:left">1 euro = <b>100 centimes</b></div>
+    </div>
+    <div class="card">
+      <h3>⚠ Attention aux zéros</h3>
+      <p><span class="calc">2,50 €</span> = 2 euros et <b>50</b> centimes</p>
+      <p><span class="calc">2,05 €</span> = 2 euros et <b>5</b> centimes</p>
+      <p><span class="calc">0,80 €</span> = <b>80</b> centimes</p>
+      <p class="small muted">Après la virgule, il y a toujours 2 chiffres.</p>
+    </div>
+  </div>
+  <div class="card" style="margin-top:1em">
+    <b>À vous :</b> écrivez ces prix avec une virgule. &nbsp;
+    <span class="muted">① 4 euros et 20 centimes · ② 75 centimes · ③ 6 euros et 5 centimes</span>
+    <button class="btn" data-reveal="a0" style="margin-left:.5em">Correction</button>
+    <div class="answer hidden" id="a0">① <span class="calc">4,20 €</span> &nbsp; ② <span class="calc">0,75 €</span> &nbsp; ③ <span class="calc">6,05 €</span></div>
+  </div>
+</section>
+
+<!-- 4. PRIX × QUANTITÉ -->
+<section class="slide">
+  <span class="tag">Méthode 1</span>
+  <h2>Plusieurs fois le même article<small>Exemple : un client achète 3 yaourts à 0,80 € l'un.</small></h2>
+  <div class="grid g2">
+    <div class="card"><h3>Avec une addition</h3><p class="big"><span class="calc">0,80 + 0,80 + 0,80 = 2,40 €</span></p></div>
+    <div class="card"><h3>⚡ Plus rapide : la multiplication</h3><p class="big"><span class="calc">3 × 0,80 = 2,40 €</span></p></div>
+  </div>
+  <div class="box" style="margin-top:1em;font-size:1.15em">
+    <b>Prix à payer = quantité × prix d'un article</b><br>
+    <span class="small muted">Le prix d'un article s'appelle le <b>prix unitaire</b>.</span>
+  </div>
+</section>
+
+<!-- 5. TOTAL -->
+<section class="slide">
+  <span class="tag">Méthode 2</span>
+  <h2>Calculer le total d'un panier<small>Exemple : yaourts 2,40 € + café 4,90 € + pommes 1,35 €</small></h2>
+  <div class="grid g2" style="align-items:center">
+    <div class="card" style="text-align:center">
+      <h3>On pose l'addition</h3>
+      <div class="col">
+        <div>2<span class="v">,</span>40</div>
+        <div>4<span class="v">,</span>90</div>
+        <div>+ 1<span class="v">,</span>35</div>
+        <div class="sum">8<span class="v">,</span>65</div>
+      </div>
+    </div>
+    <div>
+      <div class="box" style="font-size:1.1em">✅ On <b>aligne les virgules</b> les unes sous les autres.</div>
+      <div class="box green" style="font-size:1.1em">✅ On met la virgule au même endroit dans le résultat.</div>
+      <p class="big">Total : <b class="acc">8,65 €</b></p>
+    </div>
+  </div>
+</section>
+
+<!-- 6. EXERCICES 1-2 -->
+<section class="slide">
+  <span class="tag">À vous ! · Exercices 1 et 2</span>
+  <h2>Calculez le prix à payer</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Exercice 1 🥤</h3>
+      <p class="big">4 canettes à <b>1,20 €</b> l'une.</p>
+      <button class="btn" data-reveal="a1">Afficher la correction</button>
+      <div class="answer hidden" id="a1"><p class="big"><span class="calc">4 × 1,20 = 4,80 €</span></p></div>
+    </div>
+    <div class="card">
+      <h3>Exercice 2 🧺</h3>
+      <p>Pain : <b>1,10 €</b><br>Lait : <b>0,95 €</b><br>Fromage : <b>3,50 €</b></p>
+      <button class="btn" data-reveal="a2">Afficher la correction</button>
+      <div class="answer hidden" id="a2"><p class="big"><span class="calc">1,10 + 0,95 + 3,50 = 5,55 €</span></p></div>
+    </div>
+  </div>
+</section>
+
+<!-- 7. ARRONDIR : RÈGLE + DROITE -->
+<section class="slide">
+  <span class="tag">Méthode 3 · Arrondir à l'euro</span>
+  <h2>Arrondir un prix à l'euro le plus proche<small>On regarde les centimes (les 2 chiffres après la virgule).</small></h2>
+  <div class="grid g2" style="font-size:.85em">
+    <div class="box" style="margin:0">Centimes <b>de 0 à 49</b> → on garde l'euro<br><span class="calc">7,38 € ≈ 7 €</span></div>
+    <div class="box green" style="margin:0">Centimes <b>de 50 à 99</b> → euro suivant<br><span class="calc">7,50 € ≈ 8 €</span></div>
+  </div>
+  <div class="card" style="margin-top:.6em;padding:.5em 1em">
+    <div class="nl" id="nl">
+      <div class="nl-line"></div>
+      <div class="nl-mark" id="nlMark"><span class="val" id="nlVal">7,38 €</span><span class="pin"></span></div>
+    </div>
+    <div style="display:flex;gap:.6em;align-items:center;justify-content:center">
+      <button class="btn alt" id="nlGo">➜ Arrondir</button>
+      <button class="btn grey" id="nlNew">🎲 Nouveau prix</button>
+    </div>
+    <div id="nlRes"></div>
+  </div>
+</section>
+
+<!-- 8. EXERCICES ARRONDIS -->
+<section class="slide">
+  <span class="tag">À vous ! · Arrondis</span>
+  <h2>Arrondissez à l'euro le plus proche<small>Cliquez sur une carte pour la retourner.</small></h2>
+  <div class="grid g3" id="flips"></div>
+</section>
+
+<!-- 9. ORDRE DE GRANDEUR -->
+<section class="slide">
+  <span class="tag">Réflexe pro · Vérifier avec les arrondis</span>
+  <h2>Le total est-il possible ?<small>Panier : 2,95 € + 4,10 € + 1,98 €. La caisse affiche <b style="color:var(--ko)">90,30 €</b>.</small></h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>On arrondit chaque prix à l'euro</h3>
+      <p>2,95 ≈ 3 · 4,10 ≈ 4 · 1,98 ≈ 2</p>
+      <p class="big"><span class="calc">3 + 4 + 2 = 9 €</span></p>
+      <p class="muted">Le total doit être <b>proche de 9 €</b>.</p>
+    </div>
+    <div class="card">
+      <h3>Alors, 90,30 € ?</h3>
+      <button class="btn alt" data-reveal="a5">Vérifier</button>
+      <div class="answer hidden" id="a5">
+        <p>❌ <b>Impossible</b> : c'est environ 10 fois trop !</p>
+        <p>Le vrai total : <span class="calc">2,95 + 4,10 + 1,98 = 9,03 €</span></p>
+        <p class="small muted">Erreur de saisie (virgule oubliée) → on corrige avant d'encaisser.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 10. RENDRE LA MONNAIE -->
+<section class="slide">
+  <span class="tag">Méthode 4</span>
+  <h2>Rendre la monnaie<small>Le client doit payer 6,70 €. Il donne un billet de 10 €.</small></h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Méthode du caissier : on compte en montant</h3>
+      <div class="ladder">
+        <span class="pt">6,70</span><span class="jump">+0,30<br>→</span>
+        <span class="pt">7,00</span><span class="jump">+3,00<br>→</span>
+        <span class="pt">10,00</span>
+      </div>
+      <p>On rend : <span class="calc">0,30 + 3,00 = 3,30 €</span></p>
+      <p class="small muted">On complète d'abord jusqu'à l'euro rond, puis jusqu'au billet.</p>
+    </div>
+    <div class="card">
+      <h3>Avec une soustraction</h3>
+      <p class="big"><span class="calc">10,00 − 6,70 = 3,30 €</span></p>
+      <div class="box green">À rendre = <b>somme donnée − total</b></div>
+    </div>
+  </div>
+</section>
+
+<!-- 11. EXERCICES 3-4 -->
+<section class="slide">
+  <span class="tag">À vous ! · Exercices 3 et 4</span>
+  <h2>Combien rendez-vous ?</h2>
+  <div class="grid g2">
+    <div class="card">
+      <h3>Exercice 3</h3>
+      <p class="big">Total : <b>13,40 €</b><br>Le client donne : <b>20 €</b></p>
+      <button class="btn" data-reveal="a3">Afficher la correction</button>
+      <div class="answer hidden" id="a3">
+        <div class="ladder"><span class="pt">13,40</span><span class="jump">+0,60<br>→</span><span class="pt">14,00</span><span class="jump">+6,00<br>→</span><span class="pt">20,00</span></div>
+        <p>On rend <span class="calc">6,60 €</span></p>
+      </div>
+    </div>
+    <div class="card">
+      <h3>Exercice 4</h3>
+      <p class="big">Total : <b>7,85 €</b><br>Le client donne : <b>10 €</b></p>
+      <button class="btn" data-reveal="a4">Afficher la correction</button>
+      <div class="answer hidden" id="a4">
+        <div class="ladder"><span class="pt">7,85</span><span class="jump">+0,15<br>→</span><span class="pt">8,00</span><span class="jump">+2,00<br>→</span><span class="pt">10,00</span></div>
+        <p>On rend <span class="calc">2,15 €</span></p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- 12. TICKET -->
+<section class="slide">
+  <span class="tag">Mise en situation · En caisse</span>
+  <h2>Complétez le ticket de caisse<small>Le client paie avec un billet de 10 €.</small></h2>
+  <div class="grid" style="grid-template-columns:1.3fr 1fr;align-items:start">
+    <div class="ticket">
+      <table>
+        <tr><td>Croissant</td><td>3 × 1,10</td><td class="r"><input data-exp="3.3"></td></tr>
+        <tr><td>Jus d'orange</td><td>1 × 2,40</td><td class="r">2,40</td></tr>
+        <tr><td>Baguette</td><td>2 × 1,20</td><td class="r"><input data-exp="2.4"></td></tr>
+        <tr><td colspan="2"><b>TOTAL À PAYER</b></td><td class="r"><input data-exp="8.1"></td></tr>
+        <tr><td colspan="2">Espèces</td><td class="r">10,00</td></tr>
+        <tr><td colspan="2"><b>Rendu monnaie</b></td><td class="r"><input data-exp="1.9"></td></tr>
+      </table>
+    </div>
+    <div>
+      <p><button class="btn" id="chk">✔ Vérifier les réponses</button></p>
+      <p><button class="btn alt" id="sol">Afficher la correction</button></p>
+      <p><button class="btn grey" id="clr">Effacer</button></p>
+      <p class="small muted">Vert = juste · Rouge = à revoir.<br>Écrire avec une virgule ou un point.</p>
+    </div>
+  </div>
+</section>
+
+<!-- 13. JEU DE LA MONNAIE -->
+<section class="slide">
+  <span class="tag">Entraînement · Le jeu de la caisse</span>
+  <h2 style="margin-bottom:.3em">Rendez la monnaie</h2>
+  <div class="grid g3 stat" style="margin-bottom:.4em">
+    <div class="card">🧾 Total : <b id="mTotal"></b></div>
+    <div class="card">💶 Le client donne : <b id="mGiven"></b></div>
+    <div class="card">↩ Rendu : <b id="mSum">0,00 €</b></div>
+  </div>
+  <div class="money" id="bank"></div>
+  <p class="small muted" style="margin:.2em 0">Cliquez pour ajouter · Cliquez dans le cadre pour retirer</p>
+  <div class="tray" id="tray"></div>
+  <div style="display:flex;gap:.6em;align-items:center;margin-top:.5em;flex-wrap:wrap">
+    <button class="btn" id="mChk">✔ Vérifier</button>
+    <button class="btn alt" id="mSol">Afficher la réponse</button>
+    <button class="btn grey" id="mNew">Nouveau client</button>
+    <span id="moneyMsg"></span>
+  </div>
+</section>
+
+<!-- 14. À RETENIR -->
+<section class="slide">
+  <span class="tag">Trace écrite · À retenir</span>
+  <h2>Les 4 réflexes de l'équipier·ère de caisse</h2>
+  <div class="grid g4">
+    <div class="card"><h3>1. Même article</h3><p><span class="calc">quantité × prix</span></p><p class="small muted">3 × 0,80 = 2,40 €</p></div>
+    <div class="card"><h3>2. Total</h3><p><span class="calc">on additionne</span></p><p class="small muted">On aligne les virgules.</p></div>
+    <div class="card"><h3>3. Arrondir</h3><p><span class="calc">0 à 49 c → ↓</span><br><span class="calc">50 à 99 c → ↑</span></p><p class="small muted">7,38 ≈ 7 · 7,50 ≈ 8</p></div>
+    <div class="card"><h3>4. Monnaie</h3><p><span class="calc">donné − total</span></p><p class="small muted">ou on compte en montant.</p></div>
+  </div>
+  <div class="box" style="margin-top:1em;font-size:1.1em">✅ Réflexe pro : avant d'encaisser, on <b>vérifie</b> avec les arrondis.</div>
+</section>
+
+<!-- TIRAGE AU SORT + QUESTIONS + POINTS -->
+<div id="picker">
+  <div class="pk-wrap">
+    <div class="pk-main">
+      <div class="pk-head">
+        <span class="tag">🎲 Tirage au sort · Qui répond ?</span>
+        <div><button class="pk-icon" id="pkSetBtn">⚙ Réglages</button> <button class="pk-icon" id="pkClose" title="Fermer (Échap)">✕ Fermer</button></div>
+      </div>
+      <div id="pkName">Prêts ?</div>
+      <div class="pk-q" id="pkQ">
+        <span class="pk-theme" id="pkThemeLab" hidden></span>
+        <div id="pkQtext" class="placeholder">Cliquez sur « Tirer au sort ».<br>Une question arrivera au hasard.</div>
+        <div id="pkA" class="hidden"></div>
+        <div class="pk-row" id="pkBtns" hidden>
+          <button class="btn" id="pkShow">👀 Voir la réponse</button>
+          <button class="btn yes" id="pkYes">✅ Juste : +1 point</button>
+          <button class="btn no" id="pkNo">❌ Faux : 0 point</button>
+          <button class="btn grey" id="pkOther">🔄 Autre question</button>
+        </div>
+      </div>
+      <div id="pkMsg"></div>
+      <div class="pk-row pk-ctrl">
+        
+        <button class="btn alt" id="pkGo">🎲 Tirer au sort</button>
+      </div>
+    </div>
+    <aside class="pk-side">
+      <h3>🏆 Classement</h3>
+      <ol id="pkBoard"></ol>
+      <div class="small muted" id="pkInfo"></div>
+    </aside>
+  </div>
+
+  <div id="pkSettings" hidden>
+    <h3>⚙ Réglages du tirage</h3>
+    <label><input type="checkbox" id="pkNoRep" checked>Ne pas réinterroger un élève déjà tiré</label>
+    <div class="pk-row" style="justify-content:flex-start">
+      <button class="btn grey" id="pkReset">↺ Remettre tout le monde dans le tirage</button>
+      <button class="btn no" id="pkZero">🗑 Remettre les points à zéro</button>
+    </div>
+    <b>Liste des élèves</b> <span class="small muted">Un nom par ligne (copier-coller possible). La liste et les points restent enregistrés dans ce navigateur.</span>
+    <textarea id="pkList" placeholder="Un nom par ligne"></textarea>
+    <div class="pk-row" style="justify-content:flex-start">
+      <button class="btn alt" id="pkSave">💾 Enregistrer la liste</button>
+      <button class="btn" id="pkSetClose">Fermer les réglages</button>
+      <span class="small muted" id="pkSetMsg"></span>
+    </div>
+  </div>
+</div>
+
+<div id="hud">
+  <div class="grp">
+    ⏱ <span id="timer">--:--</span>
+    <button data-min="1">1 min</button><button data-min="3">3 min</button><button data-min="5">5 min</button><button id="tStop">■</button>
+  </div>
+  <div class="grp">
+    <button id="pickBtn" title="Tirage au sort (touche T)">🎲 Interroger</button>
+    <span class="who">I. LEGER · LP Marie Marvingt, Tomblaine</span>
+  </div>
+  <div class="grp">
+    <button id="fs" title="Plein écran (touche F)">⛶</button>
+    <button id="prev">◀</button><span id="count"></span><button id="next">▶</button>
+  </div>
+</div>
+
+<script>
+(function(){
+  const $=id=>document.getElementById(id);
+  const slides=[...document.querySelectorAll('.slide')];
+  let cur=0;
+  const fmt=n=>n.toLocaleString('fr-FR',{minimumFractionDigits:2,maximumFractionDigits:2});
+  const eur=c=>fmt(c/100)+' €';
+  const num=s=>parseFloat(String(s).replace(/\s/g,'').replace('€','').replace(',','.'));
+  const reduced=window.matchMedia&&matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const store={get(k){try{return localStorage.getItem(k);}catch(e){return null;}},set(k,v){try{localStorage.setItem(k,v);}catch(e){}}};
+
+  /* ---------- Confettis ---------- */
+  function confetti(n){
+    if(reduced) return;
+    const c=document.createElement('canvas');c.className='confetti';document.body.appendChild(c);
+    const W=c.width=innerWidth,H=c.height=innerHeight,ctx=c.getContext('2d');
+    const cols=['#e85d04','#0a7d6f','#3b6ec2','#f4c430','#c0262d','#14213d'];
+    const P=Array.from({length:n||170},()=>({x:W/2+(Math.random()-.5)*W*.35,y:H*.5,vx:(Math.random()-.5)*18,vy:-Math.random()*17-6,
+      s:Math.random()*9+5,r:Math.random()*6,vr:(Math.random()-.5)*.35,c:cols[Math.random()*cols.length|0]}));
+    let t=0;(function f(){t++;ctx.clearRect(0,0,W,H);
+      P.forEach(p=>{p.vy+=.45;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.translate(p.x,p.y);ctx.rotate(p.r);
+        ctx.fillStyle=p.c;ctx.globalAlpha=Math.max(0,1-t/160);ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore();});
+      if(t<160)requestAnimationFrame(f);else c.remove();})();
+  }
+  function replay(el,cls){el.classList.remove(cls);void el.offsetWidth;el.classList.add(cls);}
+
+  /* ---------- Navigation ---------- */
+  function show(i){
+    const n=Math.max(0,Math.min(slides.length-1,i));
+    document.body.classList.toggle('back',n<cur);
+    cur=n;
+    slides.forEach((s,k)=>s.classList.toggle('active',k===cur));
+    $('count').textContent=(cur+1)+' / '+slides.length;
+    $('progress').style.width=((cur+1)/slides.length*100)+'%';
+    try{history.replaceState(null,'','#'+(cur+1));}catch(e){}
+  }
+  $('prev').onclick=()=>show(cur-1);
+  $('next').onclick=()=>show(cur+1);
+  document.addEventListener('keydown',e=>{
+    if($('picker').classList.contains('open')){ if(e.key==='Escape') closePicker(); return; }
+    const t=e.target.tagName;
+    if(t==='INPUT'||t==='SELECT'||t==='TEXTAREA') return;
+    if(['ArrowRight','PageDown'].includes(e.key)||(e.key===' '&&t!=='BUTTON')){e.preventDefault();show(cur+1);}
+    else if(['ArrowLeft','PageUp'].includes(e.key)){e.preventDefault();show(cur-1);}
+    else if(e.key==='Home') show(0);
+    else if(e.key==='End') show(slides.length-1);
+    else if(e.key==='f'||e.key==='F') toggleFS();
+    else if(e.key==='t'||e.key==='T') openPicker();
+  });
+  function toggleFS(){
+    if(!document.fullscreenElement) document.documentElement.requestFullscreen&&document.documentElement.requestFullscreen();
+    else document.exitFullscreen&&document.exitFullscreen();
+  }
+  $('fs').onclick=toggleFS;
+
+  /* ---------- Corrections ---------- */
+  document.querySelectorAll('[data-reveal]').forEach(b=>{
+    const label=b.textContent;
+    b.addEventListener('click',()=>{
+      const el=$(b.dataset.reveal);
+      const hidden=el.classList.toggle('hidden');
+      if(!hidden) replay(el,'reveal');
+      b.textContent=hidden?label:'Masquer';
+    });
+  });
+
+  /* ---------- Vote ---------- */
+  const vote=$('vote');
+  vote.querySelectorAll('.opt').forEach(o=>o.addEventListener('click',()=>{
+    vote.querySelectorAll('.opt').forEach(x=>x.classList.add(x.dataset.ok==='1'?'good':'bad'));
+    const ex=$('voteExp');ex.classList.remove('hidden');replay(ex,'reveal');
+    if(o.dataset.ok==='1') confetti();
+  }));
+
+  /* ---------- Droite graduée (arrondi) ---------- */
+  const nl=$('nl'), mark=$('nlMark');
+  for(let k=0;k<=10;k++){const t=document.createElement('div');t.className='nl-tick'+(k===5?' mid':'');t.style.left=(k*10)+'%';nl.appendChild(t);}
+  const labL=document.createElement('div'),labM=document.createElement('div'),labR=document.createElement('div');
+  labL.className='nl-lab end';labL.style.left='0%';labM.className='nl-lab mid';labM.style.left='50%';labR.className='nl-lab end';labR.style.left='100%';
+  nl.append(labL,labM,labR);
+  let nlC=738;
+  function nlSet(c){
+    nlC=c;const b=Math.floor(c/100),r=c%100;
+    labL.textContent=b+' €';labR.textContent=(b+1)+' €';labM.textContent=b+',50';
+    labL.classList.remove('win');labR.classList.remove('win');
+    $('nlVal').textContent=eur(c);$('nlRes').textContent='';
+    mark.style.transition='none';mark.style.left='50%';void mark.offsetWidth;
+    mark.style.transition='left 1s cubic-bezier(.3,1.3,.5,1)';mark.style.left=r+'%';
+  }
+  $('nlGo').onclick=()=>{
+    const b=Math.floor(nlC/100),r=nlC%100,up=r>=50;
+    mark.style.transition='left .8s cubic-bezier(.5,0,.3,1.2)';mark.style.left=up?'100%':'0%';
+    setTimeout(()=>{(up?labR:labL).classList.add('win');
+      const res=$('nlRes');res.textContent=eur(nlC)+' ≈ '+(b+(up?1:0))+' €  ('+r+' c '+(up?'≥ 50 → euro suivant':'< 50 → on garde')+')';replay(res,'reveal');},800);
+  };
+  $('nlNew').onclick=()=>{let c;do{c=(Math.floor(Math.random()*29)+1)*100+(Math.random()<.15?50:Math.floor(Math.random()*100));}while(c===nlC);nlSet(c);};
+  nlSet(738);
+
+  /* ---------- Cartes à retourner ---------- */
+  const FL=[[430,4],[875,9],[1250,13],[99,1],[1949,19],[605,6]];
+  FL.forEach(([c,r])=>{
+    const d=document.createElement('div');d.className='flip';
+    const cent=c%100;
+    d.innerHTML='<div class="in"><div class="f">'+eur(c)+'</div><div class="b">≈ '+r+' €<small>'+cent+' centimes '+(cent>=50?'≥ 50 → euro suivant':'< 50 → on garde l\'euro')+'</small></div></div>';
+    d.onclick=()=>d.classList.toggle('on');
+    $('flips').appendChild(d);
+  });
+
+  /* ---------- Ticket ---------- */
+  const tin=[...document.querySelectorAll('.ticket input')];
+  $('chk').onclick=()=>{
+    let all=true;
+    tin.forEach(i=>{i.classList.remove('ok','ko');void i.offsetWidth;
+      if(i.value.trim()===''){all=false;return;}
+      const ok=Math.abs(num(i.value)-parseFloat(i.dataset.exp))<0.005;if(!ok)all=false;i.classList.add(ok?'ok':'ko');});
+    if(all) confetti();
+  };
+  $('sol').onclick=()=>tin.forEach(i=>{i.value=fmt(parseFloat(i.dataset.exp));i.classList.remove('ko');i.classList.add('ok');});
+  $('clr').onclick=()=>tin.forEach(i=>{i.value='';i.classList.remove('ok','ko');});
+
+  /* ---------- Jeu de la monnaie (en centimes) ---------- */
+  const DEN=[[5000,'50 €','bill b50'],[2000,'20 €','bill b20'],[1000,'10 €','bill b10'],[500,'5 €','bill b5'],
+             [200,'2 €','coin c-bi'],[100,'1 €','coin c-bi'],[50,'50 c','coin c-au'],[20,'20 c','coin c-au'],
+             [10,'10 c','coin c-au'],[5,'5 c','coin c-cu'],[2,'2 c','coin c-cu'],[1,'1 c','coin c-cu']];
+  const bank=$('bank'),tray=$('tray'),msg=$('moneyMsg');
+  let total=0,given=0,rendered=[];
+  const mk=(d,onclick)=>{const b=document.createElement('button');b.className=d[2];b.textContent=d[1];b.onclick=onclick;return b;};
+  DEN.forEach(d=>bank.appendChild(mk(d,()=>{rendered.push(d);drawTray(true);})));
+  function drawTray(animLast){
+    tray.innerHTML='';
+    rendered.forEach((d,k)=>{const b=mk(d,()=>{rendered.splice(k,1);drawTray(false);});
+      if(animLast&&k===rendered.length-1)b.classList.add('new');tray.appendChild(b);});
+    $('mSum').textContent=eur(rendered.reduce((s,d)=>s+d[0],0));
+    msg.textContent='';msg.className='';
+  }
+  function newClient(){
+    total=(Math.floor(Math.random()*380)+20)*5;
+    given=[500,1000,2000,5000].find(b=>b>total)||5000;
+    if(total>=1000&&Math.random()<.5) given=5000;
+    rendered=[];
+    $('mTotal').textContent=eur(total);$('mGiven').textContent=eur(given);
+    drawTray(false);
+  }
+  $('mNew').onclick=newClient;
+  $('mChk').onclick=()=>{
+    const s=rendered.reduce((a,d)=>a+d[0],0),due=given-total;
+    msg.className='';void msg.offsetWidth;
+    if(s===due){msg.textContent='✅ Bravo, le compte est bon !';msg.className='ok';confetti();}
+    else if(s<due){msg.textContent='❌ Pas assez : il manque '+eur(due-s);msg.className='ko';}
+    else{msg.textContent='❌ Trop : vous avez rendu '+eur(s-due)+' de trop';msg.className='ko';}
+  };
+  $('mSol').onclick=()=>{
+    let r=given-total;const sol=[];
+    DEN.forEach(d=>{while(r>=d[0]){sol.push(d);r-=d[0];}});
+    rendered=[];drawTray(false);
+    sol.forEach((d,k)=>setTimeout(()=>{rendered.push(d);drawTray(true);
+      if(k===sol.length-1){msg.textContent='À rendre : '+eur(given-total);msg.className='ok';}},k*260));
+  };
+  newClient();
+
+  /* ---------- Tirage au sort + questions + points ---------- */
+  const R=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+  const pick=a=>a[R(0,a.length-1)];
+  const G={
+    prix:{label:'Lire un prix',gen(){
+      const e=R(0,9),c=Math.random()<.4?R(1,9):R(10,99);
+      const txt=(e>0?e+' euro'+(e>1?'s':'')+' et ':'')+c+' centime'+(c>1?'s':'');
+      return {q:'Écris ce prix avec une virgule :<br><b>'+txt+'</b>',a:eur(e*100+c),e:'Après la virgule, toujours 2 chiffres.'};}},
+    quantite:{label:'Prix × quantité',gen(){
+      const q=R(2,5),p=R(2,30)*10,it=pick(['yaourts','canettes','croissants','baguettes','cahiers','stylos','savons']);
+      return {q:'Un client achète <b>'+q+' '+it+'</b> à <b>'+eur(p)+'</b> pièce.<br>Combien paie-t-il ?',a:eur(q*p),e:'<span class="calc">'+q+' × '+fmt(p/100)+' = '+eur(q*p)+'</span>'};}},
+    total:{label:"Total d'un panier",gen(){
+      const n=R(2,3),its=['pain','lait','pommes','café','fromage','jus','riz','biscuits'].sort(()=>Math.random()-.5).slice(0,n);
+      const ps=its.map(()=>R(4,80)*5),s=ps.reduce((a,b)=>a+b,0);
+      return {q:'Calcule le total du panier :<br><b>'+its.map((x,i)=>x+' '+eur(ps[i])).join(' + ')+'</b>',a:eur(s),e:'<span class="calc">'+ps.map(p=>fmt(p/100)).join(' + ')+' = '+eur(s)+'</span>'};}},
+    arrondi:{label:"Arrondi à l'euro",gen(){
+      const b=R(1,29),r=Math.random()<.2?50:R(0,99),c=b*100+r,up=r>=50;
+      return {q:'Arrondis <b>'+eur(c)+'</b> à l\'euro le plus proche.',a:(b+(up?1:0))+' €',e:r+' centimes '+(up?'≥ 50 → euro suivant':'< 50 → on garde l\'euro')};}},
+    monnaie:{label:'Rendre la monnaie',gen(){
+      const t=R(20,390)*5,g=[500,1000,2000].find(x=>x>t);
+      return {q:'Le client doit payer <b>'+eur(t)+'</b>.<br>Il donne un billet de <b>'+(g/100)+' €</b>. Combien rends-tu ?',a:eur(g-t),e:'<span class="calc">'+fmt(g/100)+' − '+fmt(t/100)+' = '+eur(g-t)+'</span>'};}}
+  };
+  const DEFAULT=Array.from({length:12},(_,i)=>'Élève '+(i+1));
+  let names=(store.get('capepc_eleves')||'').split('\n').map(s=>s.trim()).filter(Boolean);
+  if(!names.length) names=DEFAULT.slice();
+  let done=[],scores={};
+  try{done=JSON.parse(store.get('capepc_deja')||'[]');}catch(e){done=[];}
+  try{scores=JSON.parse(store.get('capepc_scores')||'{}');}catch(e){scores={};}
+  done=done.filter(n=>names.includes(n));
+  let spinning=false,current=null,curQ=null,scored=false;
+  const nameEl=$('pkName');
+  $('pkList').value=names.join('\n');
+  const save=()=>{store.set('capepc_deja',JSON.stringify(done));store.set('capepc_scores',JSON.stringify(scores));};
+
+  function fitName(){
+    let s=9;nameEl.style.fontSize=s+'vh';
+    while(nameEl.scrollWidth>nameEl.clientWidth+1&&s>2.5){s-=.5;nameEl.style.fontSize=s+'vh';}
+  }
+  function setName(t,cls){nameEl.className='';if(cls){void nameEl.offsetWidth;nameEl.className=cls;}nameEl.textContent=t;fitName();}
+  function pool(){return $('pkNoRep').checked?names.filter(n=>!done.includes(n)):names.slice();}
+  function board(bump){
+    const ol=$('pkBoard');ol.innerHTML='';
+    const list=names.slice().sort((a,b)=>(scores[b]||0)-(scores[a]||0)||a.localeCompare(b,'fr',{numeric:true}));
+    const medals=['🥇','🥈','🥉'];
+    list.forEach((n,i)=>{
+      const li=document.createElement('li'),p=scores[n]||0;
+      if(n===current)li.className='me'+(bump?' bump':'');
+      const m=(i<3&&p>0)?medals[i]+' ':'';
+      li.innerHTML='<span class="nm"></span><span class="pts">'+p+' pt'+(p>1?'s':'')+'</span>';
+      li.firstChild.textContent=m+n+(done.includes(n)?' ✓':'');
+      ol.appendChild(li);
+      if(n===current)setTimeout(()=>li.scrollIntoView({block:'nearest'}),50);
+    });
+    $('pkInfo').textContent=names.length+' élève(s) · '+($('pkNoRep').checked?pool().length+' pas encore interrogé(s)':'tirage libre')+' · ✓ = déjà interrogé';
+  }
+  function say(t,c){const m=$('pkMsg');m.className='';void m.offsetWidth;m.className=c||'';m.textContent=t;}
+  function showQuestion(){
+    curQ=(function(){const k=pick(Object.keys(G));return Object.assign({label:G[k].label},G[k].gen());})();
+    scored=false;
+    const q=$('pkQ');q.classList.remove('in');void q.offsetWidth;q.classList.add('in');
+    $('pkThemeLab').hidden=false;$('pkThemeLab').textContent=curQ.label;
+    $('pkQtext').className='';$('pkQtext').innerHTML=curQ.q;
+    $('pkA').className='hidden';$('pkA').innerHTML='';
+    $('pkBtns').hidden=false;['pkShow','pkYes','pkNo','pkOther'].forEach(id=>$(id).disabled=false);
+    say('');
+  }
+  function showAnswer(){
+    if(!curQ)return;const a=$('pkA');
+    if(a.classList.contains('hidden')){a.innerHTML='Réponse : '+curQ.a+'<div class="small muted" style="font-weight:600;margin-top:.3em">'+curQ.e+'</div>';a.className='reveal';}
+  }
+  function score(ok){
+    if(!current||!curQ||scored)return;
+    scored=true;showAnswer();
+    ['pkYes','pkNo','pkOther'].forEach(id=>$(id).disabled=true);
+    if(ok){
+      scores[current]=(scores[current]||0)+1;save();
+      const f=document.createElement('span');f.className='fly';f.textContent='+1 point';nameEl.appendChild(f);setTimeout(()=>f.remove(),1300);
+      say('🎉 Bravo '+current+' ! +1 point','ok');confetti(140);
+    }else{
+      say('Pas de point cette fois : on corrige ensemble 💪','ko');
+    }
+    board(ok);$('pkGo').textContent='🎲 Élève suivant';
+  }
+  $('pkShow').onclick=showAnswer;
+  $('pkYes').onclick=()=>score(true);
+  $('pkNo').onclick=()=>score(false);
+  $('pkOther').onclick=()=>{if(current&&!scored)showQuestion();};
+
+  function openPicker(){$('picker').classList.add('open');board(false);fitName();}
+  function closePicker(){
+    if(!$('pkSettings').hidden){$('pkSettings').hidden=true;return;}
+    if(!spinning)$('picker').classList.remove('open');
+  }
+  $('pickBtn').onclick=openPicker;
+  $('pkClose').onclick=closePicker;
+  $('pkSetBtn').onclick=()=>{$('pkSettings').hidden=false;$('pkSetMsg').textContent='';};
+  $('pkSetClose').onclick=()=>{$('pkSettings').hidden=true;};
+  $('pkNoRep').onchange=()=>board(false);
+  $('pkReset').onclick=()=>{done=[];save();board(false);$('pkSetMsg').textContent='✔ Tout le monde peut être retiré au sort.';};
+  let zeroArm=false;
+  $('pkZero').onclick=()=>{
+    if(!zeroArm){zeroArm=true;$('pkZero').textContent='⚠ Cliquer encore pour confirmer';setTimeout(()=>{zeroArm=false;$('pkZero').textContent='🗑 Remettre les points à zéro';},4000);return;}
+    zeroArm=false;scores={};save();board(false);$('pkZero').textContent='🗑 Remettre les points à zéro';$('pkSetMsg').textContent='✔ Points remis à zéro.';
+  };
+  $('pkSave').onclick=()=>{
+    names=$('pkList').value.split('\n').map(s=>s.trim()).filter(Boolean);
+    if(!names.length){names=DEFAULT.slice();$('pkList').value=names.join('\n');}
+    store.set('capepc_eleves',names.join('\n'));
+    done=done.filter(n=>names.includes(n));save();
+    if(current&&!names.includes(current))current=null;
+    board(false);$('pkSetMsg').textContent='✔ Liste enregistrée ('+names.length+' élèves).';
+  };
+  $('pkGo').onclick=()=>{
+    if(spinning)return;
+    const p=pool();
+    if(!p.length){setName('Tout le monde est passé ! 🎉');say('Réglages → « Remettre tout le monde dans le tirage »','ko');return;}
+    const winner=pick(p);
+    spinning=true;$('pkGo').disabled=true;current=null;curQ=null;
+    $('pkBtns').hidden=true;$('pkThemeLab').hidden=true;$('pkA').className='hidden';
+    $('pkQtext').className='placeholder';$('pkQtext').innerHTML='🥁 …';say('');
+    let delay=45,last='';
+    (function step(){
+      if(delay>380||reduced){
+        current=winner;setName(winner,'win');
+        if(!done.includes(winner))done.push(winner);save();
+        spinning=false;$('pkGo').disabled=false;$('pkGo').textContent='🎲 Tirer au sort';
+        confetti(90);board(false);setTimeout(showQuestion,700);return;
+      }
+      let n;do{n=pick(names);}while(names.length>1&&n===last);
+      last=n;setName(n,'spin');delay*=1.13;setTimeout(step,delay);
+    })();
+  };
+  window.addEventListener('resize',()=>{if($('picker').classList.contains('open'))fitName();});
+
+  /* ---------- Chronomètre ---------- */
+  let end=0,tick=null;const tEl=$('timer');
+  function run(){
+    const s=Math.max(0,Math.round((end-Date.now())/1000));
+    tEl.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0');
+    if(s===0){clearInterval(tick);tEl.classList.add('done');}
+  }
+  document.querySelectorAll('[data-min]').forEach(b=>b.onclick=()=>{
+    clearInterval(tick);tEl.classList.remove('done');end=Date.now()+b.dataset.min*60000;run();tick=setInterval(run,250);
+  });
+  $('tStop').onclick=()=>{clearInterval(tick);tEl.classList.remove('done');tEl.textContent='--:--';};
+
+  const h=parseInt((location.hash||'').slice(1),10);
+  show(h>0?h-1:0);
+})();
+</script>
+</body>
+</html>
